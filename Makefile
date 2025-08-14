@@ -108,7 +108,6 @@ export KERNEL_OUTPUT_PATH := $(FBOUTDIR)/linux/linux/arm64/$(SOCFAMILY)/output
 export INSTALL_MOD_PATH := $(FBOUTDIR)/linux/kernel/arm64/$(SOCFAMILY)
 
 export PKG_CONFIG_SYSROOT_DIR := $(RFSDIR)
-export LD_LIBRARY_PATH := $(RFSDIR)/usr/lib:$(RFSDIR)/usr/lib/aarch64-linux-gnu
 export PKG_CONFIG_PATH := $(RFSDIR)/usr/lib/pkgconfig:$(RFSDIR)/usr/lib/aarch64-linux-gnu/pkgconfig:$(RFSDIR)/usr/share/pkgconfig
 
 export KERNEL_BRANCH := $(DEFAULT_REPO_TAG)
