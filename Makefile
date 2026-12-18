@@ -24,11 +24,13 @@ BOARDS            := $(shell python3 $(FBDIR)/tools/board_conf.py --list 2>/dev/
 NO_CONFIG_FIXED   := menuconfig help docker list config distclean %_defconfig clean-% $(BOARDS)
 CURRENT_GOALS     := $(or $(MAKECMDGOALS),help)
 IS_DOCKER         := $(wildcard /.dockerenv)
+# Podman sets container=podman
+IS_CONTAINER      := $(or $(IS_DOCKER),$(strip $(container)))
 
 # Only the docker and help targets can be run inside Docker
 ifneq ($(filter-out docker help list,$(CURRENT_GOALS)),)
-    ifeq ($(IS_DOCKER),)
-        $(info ERROR: Must be run inside a Docker container!)
+    ifeq ($(IS_CONTAINER),)
+        $(info ERROR: Must be run inside a Docker/Podman container!)
         $(info Please run 'make docker' first.)
         $(info )
         $(error Build stopped)
