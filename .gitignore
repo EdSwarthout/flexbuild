@@ -11,6 +11,7 @@ dl
 tmp
 .bash*
 .config*
+/change_config
 *.tgz
 *.tar.zst
 *.log
