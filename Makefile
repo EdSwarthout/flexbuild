@@ -24,8 +24,11 @@ BOARDS            := $(shell python3 $(FBDIR)/tools/board_conf.py --list 2>/dev/
 NO_CONFIG_FIXED   := menuconfig help docker list config distclean %_defconfig clean-% $(BOARDS)
 CURRENT_GOALS     := $(or $(MAKECMDGOALS),help)
 IS_DOCKER         := $(wildcard /.dockerenv)
-# Podman sets container=podman
-IS_CONTAINER      := $(or $(IS_DOCKER),$(strip $(container)))
+# The flexbuild build container: Docker sets /.dockerenv; the podman image
+# (docker/podman/Containerfile) has /etc/flexbuild-container. Don't use
+# $(container): it is also set in unrelated podman containers that launch
+# 'make docker' (nested podman).
+IS_CONTAINER      := $(or $(IS_DOCKER),$(wildcard /etc/flexbuild-container))
 
 # Only the docker and help targets can be run inside Docker
 ifneq ($(filter-out docker help list,$(CURRENT_GOALS)),)

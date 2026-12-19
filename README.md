@@ -13,6 +13,15 @@ target storage devices (SD/eMMC card or USB/SATA disk) on NXP boards or host mac
 
 ## Host system requirement
 - Ubuntu LTS host (22.04, 24.04) with docker installed.
+- Or a host with rootless Podman: `make docker` then builds `docker/podman/Containerfile`
+  and runs it with `podman` (also when `docker` is the `podman-docker` shim; force an
+  engine with `FB_ENGINE=docker|podman`). Root in the container maps to your user, so
+  build output stays owned by you; `/var/cache/apt-debian` is shared as the apt cache
+  when it exists. Works from inside another podman container (nested podman).
+- arm64 rootfs builds need qemu-user-static registered in the host kernel's
+  binfmt_misc with the `F` (fix-binary) flag, so containers can use it:
+  `grep flags /proc/sys/fs/binfmt_misc/qemu-aarch64` should list `F`; or check that
+  `podman run --rm --arch arm64 debian:trixie uname -m` prints `aarch64`.
 
 
 ## Supported platforms

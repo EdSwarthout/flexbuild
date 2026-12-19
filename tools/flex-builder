@@ -394,6 +394,67 @@ flexbuild_launch_docker() {
     fi
 }
 
+flexbuild_container_engine() {
+    # FB_ENGINE=docker|podman overrides; otherwise prefer podman (also behind
+    # a podman-docker 'docker' shim).
+    case "${FB_ENGINE:-}" in
+        docker|podman) echo "$FB_ENGINE"; return ;;
+    esac
+    if command -v podman >/dev/null 2>&1; then
+        echo podman
+    elif docker --version 2>/dev/null | grep -qi podman; then
+        echo podman
+    else
+        echo docker
+    fi
+}
+
+flexbuild_launch_podman() {
+    if ! podman ps >/dev/null 2>&1; then
+        fbprint_e "Ensure you can run 'podman ps' on the host machine!"; exit 1
+    fi
+
+    local ctxdir="$FBDIR/docker/podman"
+    local img_hash fbdir_hash imagename containername status
+    img_hash=$(md5sum "$ctxdir/Containerfile" | cut -c1-8)
+    fbdir_hash=$(echo "$FBDIR" | md5sum | cut -c1-8)
+    imagename="fbpodman:${DEBIAN_VERSION}-${img_hash}"
+    containername="$(whoami)_fbdebian_${DEBIAN_VERSION}_${img_hash}_${fbdir_hash}"
+
+    status=$(podman container inspect -f '{{.State.Status}}' "$containername" 2>/dev/null || true)
+
+    if [ -z "$status" ]; then
+        if ! podman image exists "$imagename"; then
+            ${MAKE:-make} -C "$ctxdir" IMAGE_TAG="$imagename" || {
+                echo "ERROR: failed to build $imagename" >&2
+                return 1
+            }
+        fi
+        # Rootless: root in the container maps to the invoking user, so build
+        # output on the host stays owned by that user. Mount optional host
+        # paths only when they exist (podman refuses missing bind sources).
+        local -a opts=(--name "$containername" --privileged --net=host
+            --pids-limit=-1 --add-host fbdebian:127.0.0.1
+            -v "$HOME":"$HOME" -v "$FBDIR":"$FBDIR"
+            -v /etc/localtime:/etc/localtime:ro -w "$FBDIR")
+        # Nested podman (inside another container, $container set) shares the
+        # parent's UTS namespace and cannot set a hostname.
+        # It also has no host block devices, and binding its /dev breaks the
+        # console pty mount, so host /dev (SD-card flashing) is only shared
+        # when not nested.
+        [ -z "${container:-}" ] && opts+=(--hostname fbdebian -v /dev:/dev)
+        [ -d /lib/modules ] && opts+=(-v /lib/modules:/lib/modules)
+        [ -d /var/cache/apt-debian ] && [ -w /var/cache/apt-debian ] && \
+            opts+=(-v /var/cache/apt-debian:/var/cache/apt-debian)
+        podman run -it "${opts[@]}" "$imagename" /bin/bash
+    elif [ "$status" = "exited" ] || [ "$status" = "created" ] || [ "$status" = "stopped" ]; then
+        podman start "$containername" >/dev/null
+        podman attach "$containername"
+    else
+        podman exec -it "$containername" /bin/bash
+    fi
+}
+
 check_host_dependent_pkg() {
 	fbprint_n "Prepare the build environment on host "
 
@@ -471,7 +532,12 @@ generate_wic_img() {
 
 case "$1" in
     docker)
-        flexbuild_launch_docker; exit
+        if [ "$(flexbuild_container_engine)" = podman ]; then
+            flexbuild_launch_podman
+        else
+            flexbuild_launch_docker
+        fi
+        exit
         ;;
     distroscr)
         build_bootscr; exit
