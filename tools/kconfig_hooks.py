@@ -25,6 +25,12 @@ def check_and_fix_config():
             val = int(jobs_sym.str_value)
             if val == 0:
                 cpu_count = multiprocessing.cpu_count()
+                # Clamp to the Kconfig range: kconfiglib ignores (and keeps
+                # 0, i.e. make -j0 -> serial build) an out-of-range value.
+                for low, high, cond in jobs_sym.ranges:
+                    if kconfiglib.expr_value(cond):
+                        cpu_count = max(int(low.str_value), min(cpu_count, int(high.str_value)))
+                        break
                 print(f"[*] JOBS is 0, auto-setting to CPU cores: {cpu_count}")
                 jobs_sym.set_value(str(cpu_count))
                 needs_rewrite = True
