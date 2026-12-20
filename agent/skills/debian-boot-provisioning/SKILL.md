@@ -124,7 +124,7 @@ Changing the partition table, Secure Boot signing, dm-verity, `tc` TSN configura
 
 ### chroot Operation Rules (all chroot scripts must follow)
 
-Wherever `build_provision.sh` or `verify_build.sh` needs chroot (including `systemctl enable`, `dpkg -l` queries, any target-architecture binary invocation), **mount the virtual filesystems first and use `trap` to guarantee umount on exit**. A bare chroot without proc/sys/dev causes apt postinst, dpkg, and systemd tools to misbehave or fail.
+Wherever `build_provision.sh` or `verify_build.sh` needs chroot (including `systemctl enable`, `dpkg -l` queries, any target-architecture binary invocation), **mount the virtual filesystems inside a private mount namespace created with `unshare`, so they disappear automatically on exit**. A bare chroot without proc/sys/dev causes apt postinst, dpkg, and systemd tools to misbehave or fail.
 
 **Standard chroot skeleton (wrap every chroot block in this)**:
 
@@ -133,23 +133,26 @@ Wherever `build_provision.sh` or `verify_build.sh` needs chroot (including `syst
 # 0. Ensure the rootfs exists
 [ -d "$RFS" ] || { echo "ERROR: $RFS does not exist"; exit 1; }
 
-# 1. Idempotent mounts (skip if already mounted)
-mountpoint -q "$RFS/proc"    || mount -t proc  proc     "$RFS/proc"
-mountpoint -q "$RFS/sys"     || mount -t sysfs sysfs    "$RFS/sys"
-mountpoint -q "$RFS/dev"     || mount --bind   /dev     "$RFS/dev"
-mountpoint -q "$RFS/dev/pts" || mount --bind   /dev/pts "$RFS/dev/pts"
+# 1. Prefer -m alone when privileged so full UID/GID mappings remain intact for
+#    dpkg/apt (chown, _apt); fall back to -Ur -m when unprivileged.
+unshare_opts=(-m --propagation private)
+if ! unshare -m true 2>/dev/null; then
+    unshare_opts=(-Ur -m --propagation private)
+fi
 
-# 2. trap guarantees umount on every exit path (especially with set -e)
-_chroot_cleanup() {
-    umount "$RFS/dev/pts" "$RFS/dev" "$RFS/sys" "$RFS/proc" 2>/dev/null || true
-}
-trap _chroot_cleanup EXIT
-
-# 3. Run the chroot operation
-chroot "$RFS" /usr/bin/env LC_ALL=C LANG=C /bin/bash -e <<'INNER'
+# 2. Mount inside the private namespace, then run the chroot operation.
+#    The heredoc passes through unshare as stdin of the shell inside the chroot.
+#    --rbind is required for /dev and /sys: they contain submounts (e.g. /dev/pts).
+unshare "${unshare_opts[@]}" -- /bin/bash -c '
+    set -e
+    mount --bind  /proc "$1/proc"
+    mount --rbind /dev  "$1/dev"
+    mount --rbind /sys  "$1/sys"
+    exec chroot "$1" /usr/bin/env LC_ALL=C LANG=C /bin/bash -e
+' rfs_chroot "$RFS" <<'INNER'
     # ... commands inside the target system ...
 INNER
-# (trap calls _chroot_cleanup on EXIT)
+# (the mounts vanish with the namespace; no umount or trap needed)
 # ── chroot framework end ────────────────────────────────────────
 ```
 
@@ -158,7 +161,8 @@ INNER
 - Every chroot block in `build_provision.sh` (target binary calls after config writes, `systemctl enable`, `dpkg`, etc.) uses this skeleton.
 - Assertion commands such as `chroot dpkg -l` in `verify_build.sh` also use it.
 - If the whole script only writes files (no chroot calls), no mount is needed; operate directly on `$RFS/...`.
-- `trap _chroot_cleanup EXIT` must be registered immediately after the first mount so `set -euo pipefail` still unmounts correctly on any failure.
+- Never mount onto `$RFS` outside the `unshare` block, and do not add `umount` or a cleanup `trap` for these mounts: the namespace removes them on every exit path, including failures.
+- The exit status of the chroot commands propagates through `unshare`, so `set -euo pipefail` in the calling script still stops on any failure.
 
 ---
 
