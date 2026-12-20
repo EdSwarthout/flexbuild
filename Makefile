@@ -250,6 +250,8 @@ help:
 	@echo "  make <machine>           - <machine>_defconfig then build all"
 	@echo "  make linux               - Build Linux kernel with default config"
 	@echo "  make linux-menuconfig    - Configure Linux kernel"
+	@echo "  make linux-fragment FRAGMENT=<name>.config"
+	@echo "                           - Save linux-menuconfig changes to configs/linux/"
 	@echo "  make atf                 - Build ARM Trusted Firmware"
 	@echo "  make uboot               - Build U-Boot"
 	@echo "  make rcw                 - Build RCW for layerscape platform"

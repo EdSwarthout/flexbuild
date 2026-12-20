@@ -30,7 +30,46 @@ dl-kernel dl-linux:
 kernel-menuconfig linux-menuconfig:
 	@$(MAKE) dl-kernel
 	$(MAKE) menuconfig -C $(KERNEL_PATH) O=$(KOUTDIR)
-	$(call FB_OUT,The kernel configuration is complete. Please run 'make linux' to compile the kernel)
+	$(call FB_OUT,The kernel configuration is complete. 'make linux' regenerates .config and discards these changes.)
+	$(call FB_OUT,To keep them, run 'make linux-fragment FRAGMENT=<name>.config' first.)
+
+# linux-fragment - save the changes made with linux-menuconfig as a config
+# fragment in configs/linux/, so 'make linux' applies them through
+# CONFIG_LINUX_EXTRA_CONFIG. By default the fragment is the difference between
+# .config.old (the generated config before menuconfig) and .config (as saved
+# from menuconfig). Run it after a single menuconfig session: a second session
+# replaces .config.old with the first session's result.
+#   make linux-fragment FRAGMENT=<name>.config [BASE_CONFIG=<file>] [NEW_CONFIG=<file>] [FORCE=1]
+BASE_CONFIG ?= $(KOUTDIR)/.config.old
+NEW_CONFIG ?= $(KOUTDIR)/.config
+
+linux-fragment:
+	@if [ -z "$(FRAGMENT)" ]; then
+		$(call fbprint_e,Usage: make linux-fragment FRAGMENT=<name>.config [BASE_CONFIG=<file>] [NEW_CONFIG=<file>] [FORCE=1])
+		exit 1
+	fi
+	case "$(FRAGMENT)" in */*) $(call fbprint_e,FRAGMENT must be a file name; it is written to configs/linux/); exit 1;; esac
+	out="$(FBDIR)/configs/linux/$(FRAGMENT)"
+	for f in "$(BASE_CONFIG)" "$(NEW_CONFIG)"; do
+		[ -f "$$f" ] || { $(call fbprint_e,$$f not found; run 'make linux-menuconfig' first); exit 1; }
+	done
+	if [ -e "$$out" ] && [ "$(FORCE)" != "1" ]; then
+		$(call fbprint_e,$$out already exists; add FORCE=1 to overwrite it)
+		exit 1
+	fi
+	tmp=$$(mktemp)
+	python3 "$(KERNEL_PATH)/scripts/diffconfig" -m "$(BASE_CONFIG)" "$(NEW_CONFIG)" > "$$tmp"
+	if [ ! -s "$$tmp" ]; then
+		rm -f "$$tmp"
+		$(call fbprint_w,No differences between $(BASE_CONFIG) and $(NEW_CONFIG); nothing written)
+		exit 1
+	fi
+	mkdir -p "$(FBDIR)/configs/linux"
+	mv -f "$$tmp" "$$out"
+	chmod 644 "$$out"
+	$(call FB_OUT,Wrote $$(wc -l < "$$out") options to $$out)
+	$(call FB_OUT,Add it last in CONFIG_LINUX_EXTRA_CONFIG='$(strip $(LINUX_EXTRA_CONFIGS) $(FRAGMENT))')
+	$(call FB_OUT,Set CONFIG_LINUX_EXTRA_CONFIG with 'make menuconfig' (Extra linux kernel configuration) or in your change_config then run 'make linux')
 
 linux $(KERNEL_IMAGE):
 	@$(MAKE) dl-kernel
