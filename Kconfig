@@ -65,7 +65,7 @@ config SOC_LS1028A
 
 config SOC_LS104
     bool
-    default y if SOC_LS1046ARDB || SOC_LS1043ARDB
+    default y if SOC_LS1046ARDB || SOC_LS1046AFRWY || SOC_LS1043ARDB
 
 config SOC_LS104X
     bool
@@ -107,6 +107,7 @@ config MACHINE_NAME
     default "ls1028ardb" if SOC_LS1028ARDB
     default "ls1043ardb" if SOC_LS1043ARDB
     default "ls1046ardb" if SOC_LS1046ARDB
+    default "ls1046afrwy" if SOC_LS1046AFRWY
     default "lx2160ardb" if SOC_LX2160ARDB
 
 # ============================================================================

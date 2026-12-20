@@ -90,6 +90,11 @@ config SOC_LS1046ARDB
 	help
 	  ls1046ardb quad core processor board
 
+config SOC_LS1046AFRWY
+	bool "ls1046afrwy board"
+	help
+	  ls1046afrwy quad core processor board
+
 config SOC_LX2160ARDB
 	bool "lx2160ardb board"
 	help

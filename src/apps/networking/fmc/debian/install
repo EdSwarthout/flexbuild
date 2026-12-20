@@ -4,6 +4,7 @@ etc/fmc/config/hxs_pdl_v3.xml
 etc/fmc/config/private/common/*
 etc/fmc/config/private/ls1043ardb/*
 etc/fmc/config/private/ls1046ardb/*
+etc/fmc/config/private/ls1046afrwy/*
 etc/fmc/config/shared_mac/*
 etc/systemd/*
 usr/lib/*

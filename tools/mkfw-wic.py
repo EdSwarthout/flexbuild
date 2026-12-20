@@ -61,7 +61,7 @@ IMX_MIN_SUPPORTED_VERSION = 2400  # lsdk2400
 # ─── Machine definitions ────────────────────────────────────────────────────
 
 LS_MACHINES = [
-    "ls1028ardb", "ls1043ardb", "ls1046ardb", "lx2160ardb", "la1224rdb",
+    "ls1028ardb", "ls1043ardb", "ls1046ardb", "ls1046afrwy", "lx2160ardb", "la1224rdb",
 ]
 
 IMX_MACHINES = [

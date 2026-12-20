@@ -314,6 +314,56 @@
     nor_script = "scripts/platforms/ls104x_1012_nor.sh"
 
 
+[ls1046afrwy]
+    machine = "ls1046afrwy"
+    kconfig_soc = "SOC_LS1046AFRWY"
+
+    rcw_qspi = "bsp/rcw/ls1046afrwy/NN_NNQNNPNP_3040_0506/rcw_1600_qspiboot.bin"
+    rcw_qspi_sec = "bsp/rcw/ls1046afrwy/NN_NNQNNPNP_3040_0506/rcw_1600_qspiboot_sben.bin"
+    rcw_sd = "bsp/rcw/ls1046afrwy/NN_NNQNNPNP_3040_0506/rcw_1600_sdboot.bin"
+    rcw_sd_sec = "bsp/rcw/ls1046afrwy/NN_NNQNNPNP_3040_0506/rcw_1600_sdboot_sben.bin"
+
+    device_tree = "linux/kernel/arm64/LS/fsl-ls1046a-frwy-sdk.dtb"
+
+    BOOT_TYPE = "sd qspi"
+    BOOTLOADER_TYPE = "uboot"
+
+    UBOOT_CONFIG = "ls1046afrwy_tfa_defconfig ls1046afrwy_tfa_SECURE_BOOT_defconfig"
+
+    COMPOSITE_IMG1_FILE_sd = "bsp/atf/ls1046afrwy/bl2_sd.pbl"
+    COMPOSITE_IMG1_FILE_sd_sec = "bsp/atf/ls1046afrwy/bl2_sd_sec.pbl"
+    COMPOSITE_IMG1_FILE_qspi = "bsp/atf/ls1046afrwy/bl2_qspi.pbl"
+    COMPOSITE_IMG1_FILE_qspi_sec = "bsp/atf/ls1046afrwy/bl2_qspi_sec.pbl"
+
+    COMPOSITE_IMG2_FILE_sd = "bsp/atf/ls1046afrwy/fip_sd.bin"
+    COMPOSITE_IMG2_FILE_sd_sec = "bsp/atf/ls1046afrwy/fip_sd_sec.bin"
+    COMPOSITE_IMG2_FILE_qspi = "bsp/atf/ls1046afrwy/fip_qspi.bin"
+    COMPOSITE_IMG2_FILE_qspi_sec = "bsp/atf/ls1046afrwy/fip_qspi_sec.bin"
+
+    COMPOSITE_IMG4_FILE_sd_sec = "bsp/secboot_hdrs/ls1046afrwy/secboot_hdrs_sdboot.bin"
+    COMPOSITE_IMG4_FILE_qspi_sec = "bsp/secboot_hdrs/ls1046afrwy/secboot_hdrs_qspiboot.bin"
+
+    COMPOSITE_IMG6_FILE = "bsp/atf/ls1046afrwy/fuse_fip.bin"
+    COMPOSITE_IMG6_FILE_sec = "bsp/atf/ls1046afrwy/fuse_fip_sec.bin"
+
+    COMPOSITE_IMG7_FILE = "bsp/fm_ucode/fsl_fman_ucode_ls1046_r1.0_106_4_18.bin"
+
+    COMPOSITE_IMG8_FILE = "bsp/qe_ucode/iram_Type_A_LS1021a_r1.0.bin"
+
+    COMPOSITE_IMG9_FILE = "bsp/phy_cortina/cs4315-cs4340-PHY-ucode.txt"
+
+    COMPOSITE_IMG10_FILE = "images/flash_images.scr"
+
+    COMPOSITE_IMG14_FILE = "linux/kernel/arm64/LS/fsl-ls1046a-frwy-sdk.dtb"
+
+    COMPOSITE_IMG15_FILE = "images/${DISTRIB_VERSION}_poky_tiny_LS_arm64.itb"
+
+    nand_script = "scripts/platforms/ls104x_1012_nand.sh"
+    sd_script = "scripts/platforms/ls104x_1012_sd.sh"
+    qspi_script = "scripts/platforms/ls104x_1012_qspi.sh"
+    nor_script = "scripts/platforms/ls104x_1012_nor.sh"
+
+
 [lx2160ardb]
     machine = "lx2160ardb"
     kconfig_soc = "SOC_LX2160ARDB"

@@ -130,7 +130,7 @@ EOF
     exit
 }
 
-ls_machine_list=' ls1028ardb ls1043ardb ls1046ardb lx2160ardb la1224rdb '
+ls_machine_list=' ls1028ardb ls1043ardb ls1046ardb ls1046afrwy lx2160ardb la1224rdb '
 imx_machine_list=' imx8mmevk imx8mpevk imx8mpfrdm imx8qmmek imx91evk imx91frdm imx91sfrdm imx93evk imx93frdm imx93wevk imx93wfrdm imx95-15x15-frdm imx95-15x15-evk imx95-19x19-frdm-pro imx95-19x19-evk '
 
 get_linux_version() {
