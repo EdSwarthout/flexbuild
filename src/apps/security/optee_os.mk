@@ -28,6 +28,11 @@ endif
 
 endif
 
+# OP-TEE plat-ls has no ls1046afrwy flavor. Its ls1046ardb flavor describes
+# only the LS1046A SoC (4 cores, the 2 GB DRAM0 bank, DUART1, GIC, CAAM), so
+# use it for ls1046afrwy too. The output stays tee_$(MACHINE).bin for ATF.
+OPTEE_LS_BRD = $(if $(filter ls1046afrwy,$(MACHINE)),ls1046ardb,$(MACHINE))
+
 $(eval $(call pkg_dirs,optee_os,apps/security))
 
 optee_os:
@@ -38,7 +43,7 @@ optee_os:
 	$(call pkg_prepare_build,optee_os)
 	cd $(optee_os_S)
 	if [ "$(CONFIG_PLATFORM_LS)" = "y" ]; then
-		 $(MAKE) CFG_ARM64_core=y PLATFORM=ls-$(MACHINE) ARCH=arm CFG_TEE_CORE_LOG_LEVEL=1 CFG_TEE_TA_LOG_LEVEL=0 $(LOG_MUTE)
+		 $(MAKE) CFG_ARM64_core=y PLATFORM=ls-$(OPTEE_LS_BRD) ARCH=arm CFG_TEE_CORE_LOG_LEVEL=1 CFG_TEE_TA_LOG_LEVEL=0 $(LOG_MUTE)
 		 mv out/arm-plat-ls/core/tee-raw.bin out/arm-plat-ls/core/tee_$(MACHINE).bin
 		 mkdir -p $(optee_os_PKGROOT)/usr/lib/optee_armtz
 		 cp -f out/arm-plat-ls/export-ta_arm64/ta/*.ta $(optee_os_PKGROOT)/usr/lib/optee_armtz/
