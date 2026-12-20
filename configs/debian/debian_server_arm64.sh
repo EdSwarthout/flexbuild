@@ -8,6 +8,7 @@ KEYRING="/usr/share/keyrings/debian-archive-keyring.gpg"
 
 DEBIAN_MIRRORS="${DEBIAN_MIRRORS:-http://deb.debian.org/debian}"
 IFS=' ' read -r -a MIRRORS <<< "$DEBIAN_MIRRORS"
+DEBIAN_COMPONENTS="${DEBIAN_COMPONENTS:-main,contrib}"
 
 
 if [ $# -gt 1 ]; then
@@ -45,7 +46,7 @@ mmdebstrap \
   --aptopt='Dpkg::Progress-Fancy=1' \
   --skip=download/bytecode \
   --variant=minbase \
-  --components=main,contrib \
+  --components="$DEBIAN_COMPONENTS" \
   --keyring="$KEYRING" \
   --mode=auto \
   "${INCLUDE_OPT[@]}" \

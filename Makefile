@@ -92,6 +92,7 @@ endif
 export JOBS := $(CONFIG_JOBS)
 export DEBIAN_VERSION DEBIAN_CODENAME
 export DEBIAN_MIRRORS := $(strip $(subst ",,$(CONFIG_DEBIAN_MIRRORS)))
+export DEBIAN_COMPONENTS := $(strip $(subst ",,$(CONFIG_DEBIAN_COMPONENTS)))
 export SOCFAMILY socfamily DISTRIB_VERSION DEFAULT_REPO_TAG FBDIR
 
 export ARCH := arm64

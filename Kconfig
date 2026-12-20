@@ -188,6 +188,23 @@ config DEBIAN_MIRRORS
 
 	  Default: http://deb.debian.org/debian (official CDN, recommended)
 
+config DEBIAN_COMPONENTS
+	string "Debian archive components"
+	default "main,contrib"
+	help
+	  Specify the Debian archive components to enable, separated by commas.
+	  They are used to bootstrap the rootfs and are written to
+	  /etc/apt/sources.list in the image.
+
+	  Add non-free-firmware to install device firmware packages such as
+	  firmware-realtek. It holds only firmware and is separate from non-free.
+	  Example:
+	    main,contrib,non-free-firmware
+
+	  Changing this does not update a rootfs that has already been built.
+
+	  Default: main,contrib
+
 config LINUX_EXTRA_CONFIG
 	string "Extra linux kernel configuration"
 	help
