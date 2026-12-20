@@ -41,14 +41,21 @@ docker cp <PROJECT_ROOT>/scripts/git-askpass-empty.sh <CONTAINER_ID>:/tmp/git-as
 docker exec <CONTAINER_ID> bash -c 'chmod 700 /tmp/git-askpass-empty.sh'
 ```
 
-5. Read the note once for `board`. Announce that build artifacts from the previous task are being cleaned, then run the cleanup. No confirmation is required:
+5. Read the note once for `board` and `reuse_kernel`. Announce that build artifacts from the previous task are being cleaned, then run the cleanup. No confirmation is required:
 
 ```bash
 docker exec <CONTAINER_ID> bash -c 'rm -f <FLEXBUILD_ROOT>/patch/uboot/*agent.patch'
 docker exec <CONTAINER_ID> bash -c 'rm -rf <FLEXBUILD_ROOT>/build_<RELEASE>/bsp/u-boot'
 docker exec <CONTAINER_ID> bash -c 'cd <FLEXBUILD_ROOT> && make clean-apps && echo clean_apps_ok'
+```
+
+- Unless `reuse_kernel: yes`, also remove the installed kernel modules:
+
+```bash
 docker exec <CONTAINER_ID> bash -c 'rm -rf <FLEXBUILD_ROOT>/build_<RELEASE>/pkgroot/kmod/lib/modules'
 ```
+
+- If `reuse_kernel: yes`, keep them: the reused kernel's modules are packaged from there in Step 8-d.
 
 - Any command returning non-zero, or missing `clean_apps_ok`, → stop and report.
 - Remove the shared runtime rootfs for the board family; `make board-rfs` rebuilds it when needed.

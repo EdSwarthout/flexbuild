@@ -1,7 +1,7 @@
 # Step 8a: Build Rootfs, Kernel, Bootloader, and Apps
 
 > Current step file. Read only this file until the step is complete.
-> Read the note once for `ref_doc_family`.
+> Read the note once for `ref_doc_family` and `reuse_kernel`.
 
 **Customer interaction: only the 8-g manual retry after a failed `make apps`; otherwise none — announce each build, then continue only after its gate passes.**
 
@@ -24,6 +24,17 @@ docker exec -d <CONTAINER_ID> bash -c 'rm -f /tmp/make_rfs.exit; cd <FLEXBUILD_R
 **Gate 8-a:** run `docker exec <CONTAINER_ID> bash /tmp/poll_exit.sh make_rfs 110` with bash tool `timeout=180000`; start 8-b only on `POLL_EXIT=0`.
 
 ## 8-b. Build kernel (~20–40 min)
+
+If `reuse_kernel: yes`, check the existing kernel instead of building it:
+
+```bash
+docker exec <CONTAINER_ID> bash -c 'cd <FLEXBUILD_ROOT> && make -s linux-reuse-check'
+```
+
+- Exit 0 and a line ending in `can be reused` → announce that the existing kernel is reused, skip the `make linux` launch and Gate 8-b, and start 8-c.
+- Any other result → stop. Show the output and tell the customer that the existing kernel cannot be reused as configured; they can revise the plan (for example set `reuse_kernel: no`) or rebuild the earlier kernel. Do not run `make linux`.
+
+Otherwise (`reuse_kernel: no` or absent), build the kernel:
 
 ```bash
 docker exec -d <CONTAINER_ID> bash -c 'rm -f /tmp/make_linux.exit; cd <FLEXBUILD_ROOT> && make linux > /tmp/make_linux.log 2>&1; echo $? > /tmp/make_linux.exit'

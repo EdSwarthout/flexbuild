@@ -39,10 +39,19 @@ Keep all selections and any kernel patch payload in context as a proposed plan u
      - `uboot_changes`: record only build-time U-Boot source changes (DPDK / upstream kernel). MAC address is manual boot-time guidance and is not recorded. If Secure Boot is requested on an `LS` board, report that automated build configuration is not supported yet and do not set `uboot_changes`.
      - If no section applies, record `none` for both.
    - For `i.MX`: record `none` for both; do not read the file.
+   - **Customer kernel fragments (`LS` and `i.MX`).** If the customer names kernel config fragment files of their own (for example one saved with `make linux-fragment`), add each to `kernel_extra_configs` after any reference-table entries, in the order given. Accept only plain file names without `/` or whitespace, and check that each exists:
 
-4. **Provisioning.** Set `provisioning: no` and do not load `debian-boot-provisioning` in this release. Generic user-space configuration is out of scope; report it as not covered. Do not read playbooks.
+     ```bash
+     cd <PROJECT_ROOT>/../configs/linux && test -f <fragment> && echo fragment_found
+     ```
 
-5. **Show the complete plan in the confirmation request.** Resolve uncovered requirements, IMPOSSIBLE items, and genuinely ambiguous selections with the customer first. Put this five-item list, in this exact order, directly in the confirmation tool's `message`/question body, not only in earlier output or field descriptions:
+     If `fragment_found` is not printed, treat that fragment as uncovered and resolve it with the customer before the confirmation request. Do not read or change the fragment.
+
+4. **Kernel reuse.** Set `reuse_kernel: yes` only when the customer asks to reuse the kernel already built for this SoC family (`LS` or `i.MX`), for example to use the exact same kernel image on several boards; otherwise `reuse_kernel: no`. Reuse requires that `kernel_extra_configs` and `kconfig_patch` give the same kernel config as that earlier build; Step 8-b checks this and stops if they do not.
+
+5. **Provisioning.** Set `provisioning: no` and do not load `debian-boot-provisioning` in this release. Generic user-space configuration is out of scope; report it as not covered. Do not read playbooks.
+
+6. **Show the complete plan in the confirmation request.** Resolve uncovered requirements, IMPOSSIBLE items, and genuinely ambiguous selections with the customer first. Put this six-item list, in this exact order, directly in the confirmation tool's `message`/question body, not only in earlier output or field descriptions:
 
    ```text
    - scenarios: <selected names, purpose, and selection reason>
@@ -50,22 +59,24 @@ Keep all selections and any kernel patch payload in context as a proposed plan u
    - kconfig_patch: <yes: kconfig_patch.config and supported requirements; or no>
    - uboot_changes: <exact matching patch filenames and their purpose>
    - extra_packages: <exact additional package names and supported requirements>
+   - reuse_kernel: <yes: reuse the kernel already built for this SoC family; or no>
    ```
 
    Field requirements:
    - The platform(`i.MX` or `LS`) imposes restrictions on the selection of values.
    - `scenarios` (for `i.MX` boards only): show the final scenario names, their brief purpose, and why they were selected. For `LS`, show `none`.
-   - `kernel_extra_configs` (for `LS` boards only): show the exact selected config filenames in application order and their purpose. For `i.MX`, show `none`.
+   - `kernel_extra_configs`: show the exact selected config filenames in application order and their purpose. Reference-table entries apply to `LS` boards only; customer fragments apply to both and are listed last, marked as customer-supplied. Show `none` when there are none.
    - `kconfig_patch`: state whether the supplementary `kconfig_patch.config` will be generated and which requirements its kernel dependencies support. Show `no` when unnecessary; do not print all `CONFIG_*` lines by default.
    - `uboot_changes` (only for `LS` boards requiring DPDK or an upstream kernel): match the patch filename(s) to `board` within the selected patch subdirectory. Show `<patch-subdirectory>/<patch-filename>` ending in `.patch`, never the subdirectory name alone, and state that the patches modify the U-Boot environment. Show `none` when no patch is needed or this item does not apply.
    - `extra_packages`: show the exact additional package names and the requirements they support, or `none` when no extra packages are needed.
+   - `reuse_kernel`: show `yes` only when the customer asked to reuse the existing kernel, and state that Step 8-b skips `make linux` only if the existing kernel matches the configured kernel config; otherwise show `no`.
 
    After showing the plan to user, Stop and present two options:
    - confirmed - continue.
    - revise - provide the requested changes.
-   If requirements change, recompute affected selections and show all five items again in the new confirmation request.
+   If requirements change, recompute affected selections and show all six items again in the new confirmation request.
 
-6. **Document the identified requirements.** Only after explicit confirmation, update `output/<task-id>/build_process_note.md` once with the confirmed values for `scenarios`, `extra_packages`, `kernel_extra_configs`, `uboot_changes`, `kconfig_patch`, and `provisioning`. Store values only, without purposes, reasons, or other explanatory text. If `kconfig_patch: yes`, write the confirmed `CONFIG_*` lines to `output/<task-id>/kconfig_patch.config`; otherwise, do not create the file.
+7. **Document the identified requirements.** Only after explicit confirmation, update `output/<task-id>/build_process_note.md` once with the confirmed values for `scenarios`, `extra_packages`, `kernel_extra_configs`, `uboot_changes`, `kconfig_patch`, `reuse_kernel`, and `provisioning`. Store values only, without purposes, reasons, or other explanatory text. If `kconfig_patch: yes`, write the confirmed `CONFIG_*` lines to `output/<task-id>/kconfig_patch.config`; otherwise, do not create the file.
 
 
 Next: steps/03-prepare.md — continue only after the customer explicitly confirms the complete build plan and its state and any required patch file have been written.
