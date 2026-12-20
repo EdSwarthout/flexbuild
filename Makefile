@@ -252,6 +252,7 @@ help:
 	@echo "  make linux-menuconfig    - Configure Linux kernel"
 	@echo "  make linux-fragment FRAGMENT=<name>.config"
 	@echo "                           - Save linux-menuconfig changes to configs/linux/"
+	@echo "  make linux-reuse-check   - Check the built kernel matches the current config"
 	@echo "  make atf                 - Build ARM Trusted Firmware"
 	@echo "  make uboot               - Build U-Boot"
 	@echo "  make rcw                 - Build RCW for layerscape platform"

@@ -71,6 +71,39 @@ linux-fragment:
 	$(call FB_OUT,Add it last in CONFIG_LINUX_EXTRA_CONFIG='$(strip $(LINUX_EXTRA_CONFIGS) $(FRAGMENT))')
 	$(call FB_OUT,Set CONFIG_LINUX_EXTRA_CONFIG with 'make menuconfig' (Extra linux kernel configuration) or in your change_config then run 'make linux')
 
+# linux-reuse-check - succeed only if the kernel already built for this SoC
+# family can be reused as-is: the installed Image, its config and the modules
+# exist, and the config 'make linux' would generate now (KERNEL_CFG plus
+# CONFIG_LINUX_EXTRA_CONFIG) matches the config that Image was built with.
+# The config is generated in a temporary directory; the build is not touched.
+linux-reuse-check:
+	@krelease=$$(cat "$(KOUTDIR)/include/config/kernel.release" 2>/dev/null || true)
+	built_cfg="$(KTGT_DIR)/config-$$krelease"
+	moddir="$(KMODULE_DIR)/lib/modules/$$krelease"
+	fail() { $(call fbprint_e,Kernel reuse check failed: $$1); exit 1; }
+	[ -n "$$krelease" ] || fail "no kernel build in $(KOUTDIR)"
+	[ -f "$(KERNEL_IMAGE)" ] || fail "$(KERNEL_IMAGE) not found"
+	[ -f "$$built_cfg" ] || fail "$$built_cfg not found"
+	[ -d "$$moddir" ] || fail "$$moddir not found"
+	cmp -s "$(KOUTDIR)/modules.builtin" "$$moddir/modules.builtin" || \
+		fail "modules in $$moddir are not from the kernel in $(KOUTDIR)"
+	[ -x "$(KERNEL_PATH)/scripts/diffconfig" ] || fail "kernel source not found in $(KERNEL_PATH)"
+	for cfg in $(LINUX_EXTRA_CONFIGS); do
+		if [ -f "$(FBDIR)/configs/linux/$$cfg" ]; then
+			cp -f "$(FBDIR)/configs/linux/$$cfg" $(KERNEL_PATH)/arch/arm64/configs/
+		fi
+	done
+	tmp=$$(mktemp -d)
+	trap 'rm -rf "$$tmp"' EXIT
+	$(MAKE) $(KERNEL_CFG) $(LINUX_EXTRA_CONFIGS) -C $(KERNEL_PATH) O=$$tmp 1>/dev/null 2>&1 || \
+		fail "could not generate the config for $(KERNEL_CFG) $(LINUX_EXTRA_CONFIGS)"
+	diff=$$(python3 "$(KERNEL_PATH)/scripts/diffconfig" "$$built_cfg" "$$tmp/.config")
+	if [ -n "$$diff" ]; then
+		echo "$$diff" | head -20
+		fail "$(KERNEL_CFG) $(LINUX_EXTRA_CONFIGS) differs from $$built_cfg ($$(echo "$$diff" | wc -l) options)"
+	fi
+	$(call FB_OUT,Kernel $$krelease in $(KTGT_DIR) matches $(KERNEL_CFG) $(LINUX_EXTRA_CONFIGS) and can be reused)
+
 linux $(KERNEL_IMAGE):
 	@$(MAKE) dl-kernel
 	mkdir -p $(KTGT_DIR)
