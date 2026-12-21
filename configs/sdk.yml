@@ -473,6 +473,12 @@ repo:
   tflite_neutron_delegate:
     url: https://github.com/nxp-imx/tflite-neutron-delegate.git
 
+  # Google Coral Edge TPU (PCIe/M.2 via gasket_module, or USB accelerator).
+  # libedgetpu prebuilt runtime, the release-grouper zip that install.sh uses.
+  edgetpu_runtime:
+    url: https://github.com/google-coral/libedgetpu/releases/download/release-grouper/edgetpu_runtime_20221024.zip
+    md5: 0239aa3a4091dff542aaa6707b2b7933
+
 
 # NXP GoPoint Demo Experience components
 # --------------------------------------------------------------------------------------

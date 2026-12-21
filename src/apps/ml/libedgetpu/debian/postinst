@@ -1,0 +1,22 @@
+#!/bin/sh
+# Give the default debian user access to the Edge TPUs: plugdev for the USB
+# accelerator (this package's udev rule) and apex for /dev/apex_* (the
+# gasket-module udev rule). The apex group is created here too, with the same
+# command gasket-module uses, so the order the two packages configure in
+# does not matter.
+set -e
+
+if [ "$1" = configure ]; then
+    ldconfig
+    getent group plugdev >/dev/null || groupadd --system plugdev
+    getent group apex >/dev/null || groupadd --system apex
+    if getent passwd debian >/dev/null; then
+        usermod -aG plugdev,apex debian
+    fi
+    if [ -d /run/udev ] && command -v udevadm >/dev/null; then
+        udevadm control --reload-rules || true
+        udevadm trigger --subsystem-match=usb || true
+    fi
+fi
+
+exit 0

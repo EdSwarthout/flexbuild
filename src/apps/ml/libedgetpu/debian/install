@@ -1,0 +1,5 @@
+# Runtime payload staged from the recipe pkgroot (Yocto ${D}).
+usr/lib/aarch64-linux-gnu/libedgetpu.so.1
+usr/lib/aarch64-linux-gnu/libedgetpu.so.1.0
+usr/lib/udev/rules.d/60-edgetpu-accelerator.rules
+usr/share/doc/libedgetpu1/LICENSE

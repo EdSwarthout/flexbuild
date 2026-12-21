@@ -5,7 +5,7 @@
 config APP_ML
 	bool "AI/ML frameworks"
 	default y
-	depends on PLATFORM_IMX
+	depends on PLATFORM_IMX || PLATFORM_LS
 	help
 	  Build AI/ML frameworks (TensorFlow Lite, etc.)
 
@@ -153,5 +153,44 @@ config ML_TIM_VX
 # 	help
 # 	  Apache TVM deep learning compiler stack
 
+
+endif # APP_ML
+
+# Coral Edge TPU, outside the i.MX-only block above so Layerscape boards get
+# it too. The USB accelerator needs no kernel module; the PCIe/M.2 card also
+# needs GASKET_MODULE (gasket/apex) from the Linux kernel modules menu.
+if APP_ML
+
+config ML_EDGETPU
+	bool "Coral Edge TPU runtime (libedgetpu)"
+	default y if SOC_LS1046AFRWY || SOC_LS1046ARDB
+	depends on PLATFORM_LS || PLATFORM_IMX
+	help
+	  Prebuilt libedgetpu.so.1 for arm64 (google-coral/libedgetpu
+	  release-grouper, edgetpu_runtime_20221024) and the udev rule that
+	  gives the plugdev group access to the USB Coral accelerator.
+	  For the PCIe/M.2 Coral also enable GASKET_MODULE.
+
+choice
+	prompt "Edge TPU clock (USB accelerator only)"
+	default ML_EDGETPU_STD
+	depends on ML_EDGETPU
+	help
+	  Selects which prebuilt libedgetpu is packaged. It only sets the
+	  USB accelerator clock; the PCIe/M.2 card is not affected.
+
+config ML_EDGETPU_STD
+	bool "Standard (throttled)"
+	help
+	  Reduced clock, as Coral's libedgetpu1-std.
+
+config ML_EDGETPU_MAX
+	bool "Maximum (direct)"
+	help
+	  Maximum clock, as Coral's libedgetpu1-max. Faster, but the USB
+	  accelerator can get very hot; Coral asks users to accept this
+	  before installing libedgetpu1-max.
+
+endchoice
 
 endif # APP_ML

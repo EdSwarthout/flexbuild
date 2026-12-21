@@ -1,0 +1,16 @@
+Package: libedgetpu1
+Version: 16.0
+Section: libs
+Priority: optional
+Architecture: arm64
+Platforms: layerscape,imx8mp,imx8qm,imx95
+Maintainer: NXP <lauren.post@nxp.com>
+Depends: libusb-1.0-0, udev
+Conflicts: libedgetpu1-std, libedgetpu1-max
+Replaces: libedgetpu1-std, libedgetpu1-max
+Provides: libedgetpu1-std, libedgetpu1-max
+Description: Coral Edge TPU runtime library (prebuilt)
+ libedgetpu.so.1 from the google-coral/libedgetpu release-grouper
+ edgetpu_runtime_20221024 zip, throttled (std) or direct (max) as chosen
+ in Kconfig, and the udev rule that gives the plugdev group access to the
+ USB Coral accelerator. The PCIe/M.2 Coral also needs gasket-module.

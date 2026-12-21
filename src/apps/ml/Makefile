@@ -18,6 +18,7 @@ ML_MODULES := \
     ethosu_vela \
     flatbuffers \
     imx_nxp_ara2 \
+    libedgetpu \
     optimum_ara \
     neutron \
     nnshark \
@@ -38,6 +39,7 @@ ML_MODULES := \
 APPS_ML-y :=
 
 # Add modules based on CONFIG_ML_* settings
+APPS_ML-$(CONFIG_ML_EDGETPU) += libedgetpu
 APPS_ML-$(CONFIG_ML_EIQ_AAF_CONNECTOR) += eiq_aaf_connector
 APPS_ML-$(CONFIG_ML_EIQ_EXAMPLES) += eiq_examples
 APPS_ML-$(CONFIG_ML_ETHOSU_DRIVER_STACK) += ethosu_driver_stack
