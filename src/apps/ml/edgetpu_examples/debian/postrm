@@ -1,0 +1,10 @@
+#!/bin/sh
+# The venv, CPython 3.9 and uv cache in /opt/edgetpu are made by
+# edgetpu-setup, not shipped in this package: remove them on purge.
+set -e
+
+if [ "$1" = purge ]; then
+    rm -rf /opt/edgetpu
+fi
+
+exit 0

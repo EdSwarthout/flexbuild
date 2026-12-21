@@ -1,0 +1,59 @@
+#!/bin/sh
+# Copyright 2026 NXP
+#
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Run the pycoral examples on an Edge TPU with the bundled test data.
+#   classify: MobileNet v2 iNat birds on parrot.jpg
+#   detect:   SSD MobileNet v2 COCO on grace_hopper.bmp, annotated image
+#             written to --output
+. /usr/share/edgetpu-examples/edgetpu-env
+
+usage() {
+    cat <<USAGE
+Usage: edgetpu-demo [classify|detect] [--device DEV] [--output FILE] [ARGS...]
+  --device DEV   Edge TPU to use: usb, pci, :0, :1, usb:1 ... (see
+                 edgetpu-list); default the first one found
+  --output FILE  detect only: annotated image (default ./grace_hopper_detect.png)
+  ARGS           passed on to classify_image.py / detect_image.py, for
+                 example --input my.jpg or --count 20
+USAGE
+}
+
+demo=classify
+case $1 in
+    classify|detect) demo=$1; shift ;;
+    -h|--help) usage; exit 0 ;;
+esac
+
+device=
+output=./grace_hopper_detect.png
+while [ $# -gt 0 ]; do
+    case $1 in
+        --device) [ $# -ge 2 ] || { usage >&2; exit 2; }; device=$2; shift 2 ;;
+        --device=*) device=${1#--device=}; shift ;;
+        --output|-o) [ $# -ge 2 ] || { usage >&2; exit 2; }; output=$2; shift 2 ;;
+        --output=*) output=${1#--output=}; shift ;;
+        *) break ;;
+    esac
+done
+
+edgetpu_need_venv
+td=$EDGETPU_EXAMPLES/test_data
+at=${device:+@$device}
+
+case $demo in
+classify)
+    exec "$EDGETPU_PY" "$EDGETPU_EXAMPLES/classify_image.py" \
+        --model "$td/mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite$at" \
+        --labels "$td/inat_bird_labels.txt" \
+        --input "$td/parrot.jpg" "$@"
+    ;;
+detect)
+    exec "$EDGETPU_PY" "$EDGETPU_EXAMPLES/detect_image.py" \
+        --model "$td/ssd_mobilenet_v2_coco_quant_postprocess_edgetpu.tflite$at" \
+        --labels "$td/coco_labels.txt" \
+        --input "$td/grace_hopper.bmp" \
+        --output "$output" "$@"
+    ;;
+esac

@@ -1,0 +1,77 @@
+#!/bin/sh
+# Copyright 2026 NXP
+#
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Create the Python 3.9 venv that pycoral 2.0.0 needs (Debian 13 ships 3.13,
+# and pycoral has no wheels past 3.9). Uses uv to download a standalone
+# CPython 3.9 into $EDGETPU_HOME/python, so it is readable by every user, and
+# installs pycoral, tflite-runtime, numpy<2, pillow and opencv-python.
+# Needs network access. Run once as root; safe to run again.
+
+set -e
+. /usr/share/edgetpu-examples/edgetpu-env
+
+PY_REPO=https://google-coral.github.io/py-repo/
+GH=https://github.com/google-coral/pycoral/releases/download/v2.0.0
+PYCORAL_WHL="pycoral @ $GH/pycoral-2.0.0-cp39-cp39-linux_aarch64.whl"
+TFLITE_WHL="tflite-runtime @ $GH/tflite_runtime-2.5.0.post1-cp39-cp39-linux_aarch64.whl"
+DEPS="numpy<2 pillow opencv-python"
+
+usage() {
+    cat <<USAGE
+Usage: edgetpu-setup [--github] [--clear]
+  Creates the pycoral venv in $EDGETPU_VENV (EDGETPU_HOME=$EDGETPU_HOME).
+  --github  install the pycoral and tflite-runtime wheels from the pycoral
+            v2.0.0 GitHub release instead of the Coral py-repo index
+            (also used if the py-repo install fails)
+  --clear   delete and recreate the venv
+USAGE
+}
+
+source=index
+clear=
+for arg; do
+    case $arg in
+        --github) source=github ;;
+        --clear) clear=--clear ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+
+mkdir -p "$EDGETPU_HOME" 2>/dev/null || true
+if [ ! -w "$EDGETPU_HOME" ]; then
+    echo "Cannot write $EDGETPU_HOME: run 'sudo edgetpu-setup', or set EDGETPU_HOME." >&2
+    exit 1
+fi
+
+export UV_PYTHON_INSTALL_DIR="$EDGETPU_HOME/python"
+export UV_CACHE_DIR="$EDGETPU_HOME/cache"
+umask 022
+
+echo "==> Installing CPython 3.9 in $UV_PYTHON_INSTALL_DIR"
+uv python install 3.9
+echo "==> Creating venv $EDGETPU_VENV"
+uv venv --python 3.9 --allow-existing $clear "$EDGETPU_VENV"
+
+pip_install() {
+    # shellcheck disable=SC2086 # DEPS is a list of words
+    uv pip install --python "$EDGETPU_PY" "$@" $DEPS
+}
+
+if [ "$source" = index ]; then
+    echo "==> Installing pycoral from $PY_REPO"
+    if ! pip_install --extra-index-url "$PY_REPO" pycoral==2.0.0; then
+        echo "==> py-repo install failed, using the GitHub release wheels" >&2
+        source=github
+    fi
+fi
+if [ "$source" = github ]; then
+    echo "==> Installing pycoral from $GH"
+    pip_install "$PYCORAL_WHL" "$TFLITE_WHL"
+fi
+
+uv cache clean >/dev/null 2>&1 || true
+echo "==> Done. Edge TPUs found:"
+"$EDGETPU_PY" "$EDGETPU_EXAMPLES/ls_tpu.py" || true

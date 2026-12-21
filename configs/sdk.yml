@@ -479,6 +479,40 @@ repo:
     url: https://github.com/google-coral/libedgetpu/releases/download/release-grouper/edgetpu_runtime_20221024.zip
     md5: 0239aa3a4091dff542aaa6707b2b7933
 
+  # pycoral examples and Coral test_data models, pinned to master commits
+  # (pycoral 46f06c8dd9c5, test_data 104342d2d348).
+  edgetpu_classify_image:
+    url: https://raw.githubusercontent.com/google-coral/pycoral/46f06c8dd9c5231e5cb27910d4e1fcbdcf1be8f0/examples/classify_image.py
+    md5: 440911f1c78ae6c9371ec28b21d8720a
+
+  edgetpu_detect_image:
+    url: https://raw.githubusercontent.com/google-coral/pycoral/46f06c8dd9c5231e5cb27910d4e1fcbdcf1be8f0/examples/detect_image.py
+    md5: 16427fe99d6fde8f8fa1bbc78304a77f
+
+  edgetpu_inat_bird_model:
+    url: https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite
+    md5: c54710fb90c1db23d8ec73b6a0450b39
+
+  edgetpu_inat_bird_labels:
+    url: https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/inat_bird_labels.txt
+    md5: c25874a0970817eb1e872fa9d5f7be77
+
+  edgetpu_parrot:
+    url: https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/parrot.jpg
+    md5: 950b3e51873033c8c2262486a2d05dca
+
+  edgetpu_ssd_coco_model:
+    url: https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/ssd_mobilenet_v2_coco_quant_postprocess_edgetpu.tflite
+    md5: f3cf1f75ea62a5e7fc89735a7f321f26
+
+  edgetpu_coco_labels:
+    url: https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/coco_labels.txt
+    md5: 685c42fa5c7290b82ff43cb3c124213d
+
+  edgetpu_grace_hopper:
+    url: https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/grace_hopper.bmp
+    md5: 6af2965187f5c247c91dcdbe970d8a6b
+
 
 # NXP GoPoint Demo Experience components
 # --------------------------------------------------------------------------------------

@@ -193,4 +193,16 @@ config ML_EDGETPU_MAX
 
 endchoice
 
+config ML_EDGETPU_EXAMPLES
+	bool "Coral Edge TPU Python examples (pycoral)"
+	default y
+	depends on ML_EDGETPU
+	select UTILS_UV
+	help
+	  pycoral classify_image.py and detect_image.py with Edge TPU models
+	  from google-coral/test_data, and the edgetpu-setup, edgetpu-list
+	  and edgetpu-demo commands. pycoral 2.0.0 needs Python 3.9, so run
+	  edgetpu-setup once on the board (network needed) to create a uv
+	  venv in /opt/edgetpu/venv.
+
 endif # APP_ML

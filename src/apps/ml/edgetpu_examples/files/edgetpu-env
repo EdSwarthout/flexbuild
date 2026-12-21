@@ -1,0 +1,16 @@
+# Copyright 2026 NXP
+#
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Common settings for edgetpu-setup, edgetpu-list and edgetpu-demo (sourced).
+EDGETPU_HOME=${EDGETPU_HOME:-/opt/edgetpu}
+EDGETPU_VENV=${EDGETPU_VENV:-$EDGETPU_HOME/venv}
+EDGETPU_EXAMPLES=/usr/share/edgetpu-examples
+EDGETPU_PY=$EDGETPU_VENV/bin/python3
+
+edgetpu_need_venv() {
+    if [ ! -x "$EDGETPU_PY" ] || ! "$EDGETPU_PY" -c 'import pycoral' 2>/dev/null; then
+        echo "No pycoral venv in $EDGETPU_VENV: run 'sudo edgetpu-setup' first." >&2
+        exit 1
+    fi
+}

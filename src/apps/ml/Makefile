@@ -11,6 +11,7 @@
 # Define all possible ML/AI modules
 # ============================================================================
 ML_MODULES := \
+    edgetpu_examples \
     eiq_aaf_connector \
     eiq_examples \
     ethosu_driver_stack \
@@ -40,6 +41,7 @@ APPS_ML-y :=
 
 # Add modules based on CONFIG_ML_* settings
 APPS_ML-$(CONFIG_ML_EDGETPU) += libedgetpu
+APPS_ML-$(CONFIG_ML_EDGETPU_EXAMPLES) += edgetpu_examples
 APPS_ML-$(CONFIG_ML_EIQ_AAF_CONNECTOR) += eiq_aaf_connector
 APPS_ML-$(CONFIG_ML_EIQ_EXAMPLES) += eiq_examples
 APPS_ML-$(CONFIG_ML_ETHOSU_DRIVER_STACK) += ethosu_driver_stack

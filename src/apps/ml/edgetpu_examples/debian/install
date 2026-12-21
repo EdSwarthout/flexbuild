@@ -1,0 +1,5 @@
+# Runtime payload staged from the recipe pkgroot (Yocto ${D}).
+usr/bin/edgetpu-setup
+usr/bin/edgetpu-list
+usr/bin/edgetpu-demo
+usr/share/edgetpu-examples/*

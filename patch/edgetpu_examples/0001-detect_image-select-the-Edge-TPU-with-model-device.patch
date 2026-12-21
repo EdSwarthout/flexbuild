@@ -1,0 +1,30 @@
+From: Ed Swarthout <Ed.Swarthout@gmail.com>
+Subject: [PATCH] detect_image: select the Edge TPU with model@device
+
+classify_image.py accepts --model file.tflite@device and passes the device
+to make_interpreter(), but detect_image.py does not, so on a board with
+more than one Edge TPU (PCIe and USB) detection always uses the first one.
+Split --model on '@' as classify_image.py does.
+
+---
+--- a/detect_image.py	2026-12-21 16:52:34.656744197 -0600
++++ b/detect_image.py	2026-12-21 16:52:42.553123639 -0600
+@@ -57,7 +57,8 @@
+   parser = argparse.ArgumentParser(
+       formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+   parser.add_argument('-m', '--model', required=True,
+-                      help='File path of .tflite file')
++                      help='File path of .tflite file, optionally followed '
++                      'by @ and an Edge TPU device: usb, pci, :0, usb:1')
+   parser.add_argument('-i', '--input', required=True,
+                       help='File path of image to process')
+   parser.add_argument('-l', '--labels', help='File path of labels file')
+@@ -70,7 +71,7 @@
+   args = parser.parse_args()
+ 
+   labels = read_label_file(args.labels) if args.labels else {}
+-  interpreter = make_interpreter(args.model)
++  interpreter = make_interpreter(*args.model.split('@'))
+   interpreter.allocate_tensors()
+ 
+   image = Image.open(args.input)

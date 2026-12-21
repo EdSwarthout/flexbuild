@@ -1,0 +1,9 @@
+#!/bin/sh
+# Copyright 2026 NXP
+#
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# List the Edge TPUs (USB and PCIe) pycoral can see.
+. /usr/share/edgetpu-examples/edgetpu-env
+edgetpu_need_venv
+exec "$EDGETPU_PY" "$EDGETPU_EXAMPLES/ls_tpu.py" "$@"
