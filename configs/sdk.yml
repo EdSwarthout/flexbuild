@@ -124,6 +124,10 @@ repo:
     url: https://github.com/nxp-imx-support/uiodma-driver.git
     ver: lf-6.18.20_2.0.0
 
+  gasket_module:
+    url: https://github.com/google/gasket-driver.git
+    ver: 5815ee3
+
   eiq_aaf_connector:
     url: https://github.com/nxp-imx-support/eiq-aaf-connector.git
     ver: lf-6.18.20_2.0.0

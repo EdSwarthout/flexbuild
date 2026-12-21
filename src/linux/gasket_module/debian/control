@@ -1,0 +1,11 @@
+Package: gasket-module
+Version: 1.0.18.4
+Section: kernel
+Priority: optional
+Architecture: arm64
+Platforms: layerscape,imx8mp,imx8qm,imx95
+Maintainer: NXP <lauren.post@nxp.com>
+Description: Coral Edge TPU gasket and apex out-of-tree kernel modules
+ Loadable kernel modules (gasket.ko, apex.ko) from the Google Coral
+ gasket-driver, built out-of-tree against the flexbuild kernel, plus the
+ udev rule that gives the apex group access to /dev/apex_*.

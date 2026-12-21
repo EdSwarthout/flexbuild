@@ -14,7 +14,8 @@ LINUX_MODULES := \
     isp_vvcam_module \
     nxp_wlan_bt \
     mdio_proxy_module \
-    uiodma_module
+    uiodma_module \
+    gasket_module
 
 # ============================================================================
 # Conditionally include enabled modules based on Kconfig
@@ -27,6 +28,7 @@ LINUX_MODULES-$(CONFIG_ISP_VVCAM_MODULE)  += isp_vvcam_module
 LINUX_MODULES-$(CONFIG_NXP_WLAN_BT)       += nxp_wlan_bt
 LINUX_MODULES-$(CONFIG_MDIO_PROXY_MODULE) += mdio_proxy_module
 LINUX_MODULES-$(CONFIG_UIODMA_MODULE)     += uiodma_module
+LINUX_MODULES-$(CONFIG_GASKET_MODULE)     += gasket_module
 
 $(foreach m,$(LINUX_MODULES-y), \
     $(eval include $(FBDIR)/src/linux/$(m).mk))

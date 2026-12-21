@@ -1,0 +1,7 @@
+# Runtime payload staged from the recipe pkgroot (Yocto ${D}).
+# gasket_module.mk copies gasket.ko and apex.ko under
+# lib/modules/<kernel.release>/updates/gasket.
+# The kernel.release directory is dynamic, so glob it.
+lib/modules/*/updates/gasket/gasket.ko
+lib/modules/*/updates/gasket/apex.ko
+usr/lib/udev/rules.d/60-gasket-dkms.rules

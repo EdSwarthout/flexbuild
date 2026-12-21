@@ -51,4 +51,14 @@ config UIODMA_MODULE
 	  Provides userspace access to DMA-capable buffers, including a
 	  cache-management variant.
 
+config GASKET_MODULE
+	bool "Coral Edge TPU (gasket/apex) Module"
+	default n
+	depends on PLATFORM_LS || SOC_IMX8MP || SOC_IMX8QM || SOC_IMX95
+	help
+	  Google Coral Gasket driver (gasket.ko and apex.ko) for the
+	  PCIe Coral Edge TPU. Builds out-of-tree from
+	  https://github.com/google/gasket-driver and installs a udev rule
+	  giving the apex group access to /dev/apex_*.
+
 endif # LINUX_KMOD

@@ -1,0 +1,18 @@
+#!/bin/sh
+# The udev rule gives group apex access to /dev/apex_*; create the group,
+# as Coral's gasket-dkms setup does.
+set -e
+
+if [ "$1" = configure ]; then
+    getent group apex >/dev/null || groupadd --system apex
+    # Register the modules with depmod. Inside a rootfs build the running
+    # kernel differs, so update each kernel release that has them.
+    for d in /lib/modules/*/updates/gasket; do
+        [ -d "$d" ] || continue
+        krel=${d#/lib/modules/}
+        krel=${krel%%/*}
+        depmod -a "$krel" || true
+    done
+fi
+
+exit 0
