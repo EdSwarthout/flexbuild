@@ -191,6 +191,7 @@ config DEBIAN_MIRRORS
 
 config DEBIAN_COMPONENTS
 	string "Debian archive components"
+	default "main,contrib,non-free-firmware" if SOC_LS1046AFRWY
 	default "main,contrib"
 	help
 	  Specify the Debian archive components to enable, separated by commas.
@@ -202,9 +203,26 @@ config DEBIAN_COMPONENTS
 	  Example:
 	    main,contrib,non-free-firmware
 
-	  Changing this does not update a rootfs that has already been built.
+	  Changing this does not update a runtime rootfs that has already been
+	  built, but 'make board-rfs' writes it to the board rootfs
+	  sources.list, so DEBIAN_BOARD_PACKAGES can come from these components.
 
-	  Default: main,contrib
+	  Default: main,contrib (with non-free-firmware for boards whose
+	  on-board devices need firmware, as the Debian installer would enable)
+
+config DEBIAN_BOARD_PACKAGES
+	string "Extra Debian packages for the board rootfs"
+	default "firmware-atheros" if SOC_LS1046AFRWY
+	default ""
+	help
+	  Debian packages, separated by spaces, installed with apt-get into
+	  this board's rootfs by 'make merge-apps'. The shared runtime rootfs
+	  is not changed. Use it for packages only this board needs, such as
+	  firmware for on-board devices; packages from non-free-firmware also
+	  need it in DEBIAN_COMPONENTS.
+
+	  Default: firmware-atheros for ls1046afrwy (QCA6174 ath10k Wi-Fi),
+	  otherwise empty
 
 config LINUX_EXTRA_CONFIG
 	string "Extra linux kernel configuration"

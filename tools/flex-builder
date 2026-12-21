@@ -227,6 +227,16 @@ build_board_rfs() {
         cp -a "$runtime_rfs/." "$target_rfs/" || \
         { fbprint_e "copying runtime rootfs failed"; exit 1; }
 
+    # The runtime rootfs is shared by every board of the SoC family and keeps
+    # the components it was bootstrapped with. Write this board's
+    # DEBIAN_COMPONENTS into its own sources.list, keeping each line's mirror
+    # and suite, so DEBIAN_BOARD_PACKAGES can come from them (e.g.
+    # non-free-firmware).
+    local sources="$target_rfs/etc/apt/sources.list"
+    if [ -n "${DEBIAN_COMPONENTS:-}" ] && [ -f "$sources" ]; then
+        sed -i -E "s|^(deb(-src)?[[:space:]]+(\[[^]]*\][[:space:]]+)?[^[:space:]]+[[:space:]]+[^[:space:]]+)[[:space:]].*|\1 ${DEBIAN_COMPONENTS//,/ }|" "$sources"
+    fi
+
     # Ensure arm64 binaries in the target rootfs can run under binfmt_misc via
     # qemu-user-static during package configuration inside the chroot.
     if update-binfmts --display qemu-aarch64 2>/dev/null | grep -q disabled; then
@@ -333,7 +343,19 @@ merge_apps() {
             chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C \
                 /bin/bash -c "dpkg -i --force-overwrite /tmp/nxp_apps_deb/*.deb"
         fi
-    ' merge_apps "$target_rfs"; then
+
+        # Board-only Debian packages (DEBIAN_BOARD_PACKAGES), e.g. firmware.
+        board_pkgs="$2"
+        if [ -n "$board_pkgs" ]; then
+            echo "Installing board packages: $board_pkgs"
+            chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C apt-get update
+            # Word splitting of $board_pkgs is intended: one package per word.
+            chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C DEBIAN_FRONTEND=noninteractive \
+                apt-get install -y --no-install-recommends $board_pkgs
+            chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C apt-get clean
+            chroot "$target_rfs" /bin/sh -c "rm -rf /var/lib/apt/lists/*"
+        fi
+    ' merge_apps "$target_rfs" "${DEBIAN_BOARD_PACKAGES:-}"; then
         fbprint_e "failed to install app .deb packages into $target_rfs"
 	rm -f "$target_rfs/usr/bin/qemu-aarch64-static"
         exit 1
