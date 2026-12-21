@@ -53,7 +53,7 @@ config UIODMA_MODULE
 
 config GASKET_MODULE
 	bool "Coral Edge TPU (gasket/apex) Module"
-	default n
+	default y if SOC_LS1046AFRWY
 	depends on PLATFORM_LS || SOC_IMX8MP || SOC_IMX8QM || SOC_IMX95
 	help
 	  Google Coral Gasket driver (gasket.ko and apex.ko) for the
