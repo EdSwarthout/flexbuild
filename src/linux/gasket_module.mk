@@ -25,6 +25,10 @@ gasket_module: $(KERNEL_IMAGE)
 	 $(call pkg_prepare_build,gasket_module)
 	 cd $(gasket_module_S)/src
 	 krelease=$$(cat "$(KOUTDIR)/include/config/kernel.release" 2>/dev/null)
+	 # Clean first: kbuild does not always recompile an external module
+	 # after a kernel config change, and a stale object can read kernel
+	 # structs at old offsets (apex then fails to claim its BAR).
+	 $(MAKE) clean KERNEL_DIR=$(KERNEL_PATH) O=$(KOUTDIR) $(LOG_MUTE)
 	 $(MAKE) KERNEL_DIR=$(KERNEL_PATH) O=$(KOUTDIR) $(LOG_MUTE)
 	 # Copy the .ko files instead of 'make modules_install', which would also
 	 # write modules.* depmod files that belong to the kernel-modules package.
