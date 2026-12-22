@@ -18,6 +18,9 @@
 TFLITE_VERSION = tensorflow-lite-2.19.0
 
 $(eval $(call pkg_dirs,tflite,apps/ml))
+# GPU/OpenCL delegate only on i.MX; Layerscape has no GPU (tflite is built
+# there for the Coral Edge TPU, ML_EDGETPU_PY313).
+tflite_GPU := $(if $(CONFIG_PLATFORM_IMX),ON,OFF)
 # out-of-tree build dir shared with the delegate recipes below
 TFLITE_BUILD_DIR = $(tflite_B)
 
@@ -49,8 +52,8 @@ tflite: flatbuffers
 		-DTFLITE_HOST_TOOLS_DIR=/usr/bin \
 		-DFETCHCONTENT_FULLY_DISCONNECTED=OFF \
 		-DTFLITE_EVAL_TOOLS=on \
-		-DTFLITE_ENABLE_OPENCL=ON \
-		-DTFLITE_ENABLE_GPU=ON \
+		-DTFLITE_ENABLE_OPENCL=$(tflite_GPU) \
+		-DTFLITE_ENABLE_GPU=$(tflite_GPU) \
 		-DTFLITE_BUILD_SHARED_LIB=on \
 		-DTFLITE_ENABLE_NNAPI=off \
 		-DTFLITE_ENABLE_NNAPI_VERBOSE_VALIDATION=on \

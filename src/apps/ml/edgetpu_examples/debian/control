@@ -5,10 +5,11 @@ Priority: optional
 Architecture: arm64
 Platforms: layerscape,imx8mp,imx8qm,imx95
 Maintainer: NXP <lauren.post@nxp.com>
-Depends: libedgetpu1, uv, ca-certificates
+Depends: @EDGETPU_DEPENDS@
 Description: Coral Edge TPU Python examples (pycoral)
  pycoral classify_image.py and detect_image.py with Edge TPU models,
  labels and images from google-coral/test_data, in
- /usr/share/edgetpu-examples. Run 'sudo edgetpu-setup' once (needs
- network) to create the Python 3.9 pycoral venv in /opt/edgetpu/venv,
- then edgetpu-list and edgetpu-demo [classify|detect] [--device DEV].
+ /usr/share/edgetpu-examples, and edgetpu-list and edgetpu-demo
+ [classify|detect] [--device DEV]. They run on Debian's python3 with
+ python3-pycoral, or, for the Python 3.9 stack, in a pycoral 2.0.0 venv
+ that 'sudo edgetpu-setup' creates in /opt/edgetpu/venv (needs network).

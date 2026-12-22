@@ -3,13 +3,25 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Common settings for edgetpu-setup, edgetpu-list and edgetpu-demo (sourced).
+# EDGETPU_STACK is set at build time: py313 (Debian's python3 with
+# python3-pycoral) or py39 (pycoral 2.0.0 venv made by edgetpu-setup).
+EDGETPU_STACK=@EDGETPU_STACK@
 EDGETPU_HOME=${EDGETPU_HOME:-/opt/edgetpu}
 EDGETPU_VENV=${EDGETPU_VENV:-$EDGETPU_HOME/venv}
 EDGETPU_EXAMPLES=/usr/share/edgetpu-examples
-EDGETPU_PY=$EDGETPU_VENV/bin/python3
+if [ "$EDGETPU_STACK" = py313 ]; then
+    EDGETPU_PY=/usr/bin/python3
+else
+    EDGETPU_PY=$EDGETPU_VENV/bin/python3
+fi
 
 edgetpu_need_venv() {
-    if [ ! -x "$EDGETPU_PY" ] || ! "$EDGETPU_PY" -c 'import pycoral' 2>/dev/null; then
+    if [ "$EDGETPU_STACK" = py313 ]; then
+        if ! "$EDGETPU_PY" -c 'import pycoral.utils.edgetpu' 2>/dev/null; then
+            echo "pycoral does not import in $EDGETPU_PY: is python3-pycoral installed?" >&2
+            exit 1
+        fi
+    elif [ ! -x "$EDGETPU_PY" ] || ! "$EDGETPU_PY" -c 'import pycoral' 2>/dev/null; then
         echo "No pycoral venv in $EDGETPU_VENV: run 'sudo edgetpu-setup' first." >&2
         exit 1
     fi

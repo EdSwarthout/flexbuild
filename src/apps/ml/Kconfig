@@ -57,12 +57,6 @@ config ML_ETHOSU_VELA
 	help
 	  Neural network compiler for Arm Ethos-U NPU
 
-config ML_FLATBUFFERS
-	bool "FlatBuffers serialization library"
-	default y
-	help
-	  Memory efficient serialization library
-
 config ML_IMX_NXP_ARA2
 	bool "NXP RT-SDK Ara-2 NPU SDK"
 	default y if DEV_ARA2
@@ -119,13 +113,6 @@ config ML_TFLITE_ETHOSU_DELEGATE
 	help
 	  TensorFlow Lite delegate for Arm Ethos-U NPU
 
-config ML_TFLITE
-	bool "TensorFlow Lite"
-	default y
-	depends on ML_FLATBUFFERS
-	help
-	  TensorFlow Lite inference framework
-
 config ML_TFLITE_NEUTRON_DELEGATE
 	bool "TensorFlow Lite Neutron delegate"
 	default y
@@ -156,11 +143,28 @@ config ML_TIM_VX
 
 endif # APP_ML
 
-# Coral Edge TPU, outside the i.MX-only block above so Layerscape boards get
-# it too. The USB accelerator needs no kernel module; the PCIe/M.2 card also
-# needs GASKET_MODULE (gasket/apex) from the Linux kernel modules menu.
+# Options below are outside the i.MX-only block above, so Layerscape boards
+# can use them too: the Coral Edge TPU and the TensorFlow Lite it runs on.
 if APP_ML
 
+config ML_FLATBUFFERS
+	bool "FlatBuffers serialization library"
+	default y if PLATFORM_IMX
+	help
+	  Memory efficient serialization library
+
+config ML_TFLITE
+	bool "TensorFlow Lite"
+	default y if PLATFORM_IMX
+	depends on ML_FLATBUFFERS
+	help
+	  TensorFlow Lite inference framework, with the tflite_runtime
+	  Python module for the target Python 3.13. Enabled on Layerscape
+	  by ML_EDGETPU_PY313.
+
+# Coral Edge TPU. The USB accelerator needs no kernel module; the PCIe/M.2
+# card also needs GASKET_MODULE (gasket/apex) from the Linux kernel modules
+# menu.
 config ML_EDGETPU
 	bool "Coral Edge TPU runtime (libedgetpu)"
 	default y if SOC_LS1046AFRWY || SOC_LS1046ARDB
@@ -193,16 +197,48 @@ config ML_EDGETPU_MAX
 
 endchoice
 
+choice
+	prompt "Edge TPU runtime and Python stack"
+	default ML_EDGETPU_PY313
+	depends on ML_EDGETPU
+	help
+	  libedgetpu must be built against the same TensorFlow Lite version
+	  as the Python runtime that loads it, so it comes with a matching
+	  Python stack.
+
+config ML_EDGETPU_PY313
+	bool "Python 3.13: libedgetpu from source, flexbuild tflite"
+	select ML_FLATBUFFERS
+	select ML_TFLITE
+	help
+	  Build libedgetpu (feranick/libedgetpu, Apache-2.0) from source
+	  against the flexbuild TensorFlow Lite 2.19 tree, and use its
+	  tflite_runtime module with Debian's Python 3.13. pycoral is
+	  packaged as python3-pycoral: its Python code, with the
+	  pybind-only parts done with tflite_runtime and the libedgetpu C
+	  API. Works offline; python3-numpy and python3-pil are added to
+	  the board rootfs.
+
+config ML_EDGETPU_PY39
+	bool "Python 3.9 venv: prebuilt libedgetpu, pycoral 2.0.0"
+	help
+	  The 2022 prebuilt libedgetpu (edgetpu_runtime_20221024, whose
+	  license allows testing use) and pycoral 2.0.0, which needs Python
+	  3.9: edgetpu-setup creates a uv venv on the board, with network.
+
+endchoice
+
 config ML_EDGETPU_EXAMPLES
 	bool "Coral Edge TPU Python examples (pycoral)"
 	default y
 	depends on ML_EDGETPU
-	select UTILS_UV
+	select UTILS_UV if ML_EDGETPU_PY39
 	help
 	  pycoral classify_image.py and detect_image.py with Edge TPU models
-	  from google-coral/test_data, and the edgetpu-setup, edgetpu-list
-	  and edgetpu-demo commands. pycoral 2.0.0 needs Python 3.9, so run
-	  edgetpu-setup once on the board (network needed) to create a uv
-	  venv in /opt/edgetpu/venv.
+	  from google-coral/test_data, and the edgetpu-list and edgetpu-demo
+	  commands. With ML_EDGETPU_PY313 they run on Debian's Python 3.13
+	  with python3-pycoral. With ML_EDGETPU_PY39, run edgetpu-setup once
+	  on the board (network needed) to create the pycoral 2.0.0 venv in
+	  /opt/edgetpu/venv.
 
 endif # APP_ML

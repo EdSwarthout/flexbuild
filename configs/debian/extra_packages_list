@@ -50,7 +50,8 @@ base_pkgs=(
 # ---------------------------------------------------------------------------
 # ls_dev: compile-time sysroot for Layerscape apps.
 # Only -dev libs and build tools actually consumed by LS app components.
-# ML / multimedia / gopoint all depend on PLATFORM_IMX and do NOT build for LS.
+# Multimedia and gopoint depend on PLATFORM_IMX and do NOT build for LS; of
+# ML, only the Coral Edge TPU stack (tflite, libedgetpu) builds for LS.
 # ---------------------------------------------------------------------------
 ls_dev=(
     # SSL / TLS (dpdk needs libcrypto.so from openssl)
@@ -84,6 +85,11 @@ ls_dev=(
     # perf kernel tool build deps
     libtraceevent-dev libreadline-dev libtracefs-dev libperl-dev binutils-dev
     libelf-dev libdw-dev libunwind-dev
+
+    # Coral Edge TPU, Python 3.13 stack: tflite_runtime (python, pybind11,
+    # numpy) and libedgetpu from source (abseil, libusb)
+    libpython3.13-dev python3-pybind11 python3-numpy
+    libabsl-dev libusb-1.0-0-dev
 )
 
 

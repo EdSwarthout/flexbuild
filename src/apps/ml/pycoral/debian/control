@@ -1,0 +1,14 @@
+Package: python3-pycoral
+Version: 2.0.0
+Section: python
+Priority: optional
+Architecture: arm64
+Platforms: layerscape,imx8mp,imx8qm,imx95
+Maintainer: NXP <lauren.post@nxp.com>
+Depends: python3, python3-numpy, tflite, libedgetpu1
+Description: Coral Edge TPU Python API (pycoral) for Python 3
+ pycoral.adapters and pycoral.utils from google-coral/pycoral 2.0.0, for
+ Debian's Python 3 with the flexbuild tflite_runtime and libedgetpu.
+ The C++ module _pywrap_coral is replaced by ctypes calls to the
+ libedgetpu C API, so pycoral.learn and pycoral.pipeline are not
+ included, and run_inference has no dma-buf zero-copy input.

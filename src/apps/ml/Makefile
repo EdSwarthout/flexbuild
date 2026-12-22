@@ -21,6 +21,7 @@ ML_MODULES := \
     imx_nxp_ara2 \
     libedgetpu \
     optimum_ara \
+    pycoral \
     neutron \
     nnshark \
     nnstreamer_edge \
@@ -42,6 +43,7 @@ APPS_ML-y :=
 # Add modules based on CONFIG_ML_* settings
 APPS_ML-$(CONFIG_ML_EDGETPU) += libedgetpu
 APPS_ML-$(CONFIG_ML_EDGETPU_EXAMPLES) += edgetpu_examples
+APPS_ML-$(CONFIG_ML_EDGETPU_PY313) += pycoral
 APPS_ML-$(CONFIG_ML_EIQ_AAF_CONNECTOR) += eiq_aaf_connector
 APPS_ML-$(CONFIG_ML_EIQ_EXAMPLES) += eiq_examples
 APPS_ML-$(CONFIG_ML_ETHOSU_DRIVER_STACK) += ethosu_driver_stack

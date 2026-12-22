@@ -479,6 +479,19 @@ repo:
     url: https://github.com/google-coral/libedgetpu/releases/download/release-grouper/edgetpu_runtime_20221024.zip
     md5: 0239aa3a4091dff542aaa6707b2b7933
 
+  # libedgetpu sources for ML_EDGETPU_PY313, built with makefile_build
+  # against the flexbuild tflite tree: feranick's fork (Apache-2.0), which
+  # supports TF 2.19 (its 16.0TF2.19.1-1 release).
+  libedgetpu:
+    url: https://github.com/feranick/libedgetpu.git
+    ver: c38ac3f6d67dcb726e5a9339ac54527868c38598
+
+  # pycoral Python code for ML_EDGETPU_PY313 (python3-pycoral), same commit
+  # as the examples below.
+  pycoral:
+    url: https://github.com/google-coral/pycoral.git
+    ver: 46f06c8dd9c5231e5cb27910d4e1fcbdcf1be8f0
+
   # pycoral examples and Coral test_data models, pinned to master commits
   # (pycoral 46f06c8dd9c5, test_data 104342d2d348).
   edgetpu_classify_image:

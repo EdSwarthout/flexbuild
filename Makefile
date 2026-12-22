@@ -93,7 +93,11 @@ export JOBS := $(CONFIG_JOBS)
 export DEBIAN_VERSION DEBIAN_CODENAME
 export DEBIAN_MIRRORS := $(strip $(subst ",,$(CONFIG_DEBIAN_MIRRORS)))
 export DEBIAN_COMPONENTS := $(strip $(subst ",,$(CONFIG_DEBIAN_COMPONENTS)))
-export DEBIAN_BOARD_PACKAGES := $(strip $(subst ",,$(CONFIG_DEBIAN_BOARD_PACKAGES)))
+# Board packages, plus the Debian packages enabled apps need at run time but
+# that the shared runtime rootfs does not have: the Coral Edge TPU Python 3.13
+# stack needs abseil (libedgetpu), numpy (tflite_runtime) and PIL (examples).
+export DEBIAN_BOARD_PACKAGES := $(strip $(subst ",,$(CONFIG_DEBIAN_BOARD_PACKAGES)) \
+	$(if $(CONFIG_ML_EDGETPU_PY313),libabsl20240722 python3-numpy python3-pil))
 export SOCFAMILY socfamily DISTRIB_VERSION DEFAULT_REPO_TAG FBDIR
 
 export ARCH := arm64

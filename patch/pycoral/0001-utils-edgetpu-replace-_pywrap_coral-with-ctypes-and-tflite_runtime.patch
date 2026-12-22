@@ -1,0 +1,166 @@
+From: Ed Swarthout <Ed.Swarthout@gmail.com>
+Subject: [PATCH] utils/edgetpu: replace _pywrap_coral with ctypes and tflite_runtime
+
+pycoral's C++ module pycoral.pybind._pywrap_coral is built against a
+pinned TensorFlow and only exists in wheels up to Python 3.9 (3.12 in
+forks). flexbuild packages pycoral's Python code for Debian's Python 3.13
+with its own tflite_runtime and a libedgetpu built against the same
+TensorFlow Lite, so implement what utils/edgetpu.py imported from it:
+
+- list_edge_tpus, get_runtime_version, set_verbosity: the libedgetpu C
+  API (edgetpu_list_devices/free_devices, edgetpu_version,
+  edgetpu_verbosity) through ctypes.
+- run_inference: copy the input into the first input tensor with
+  set_tensor and invoke, for bytes, (pointer, size), Gst.Buffer and
+  numpy input. There is no dma-buf zero-copy path; supports_dmabuf
+  returns False.
+
+pycoral.learn and pycoral.pipeline still need _pywrap_coral and are not
+installed.
+
+---
+--- a/pycoral/utils/edgetpu.py	2026-12-21 18:15:38.074880843 -0600
++++ b/pycoral/utils/edgetpu.py	2026-12-21 18:15:38.084402472 -0600
+@@ -20,14 +20,6 @@
+ 
+ import numpy as np
+ 
+-# pylint:disable=unused-import
+-from pycoral.pybind._pywrap_coral import GetRuntimeVersion as get_runtime_version
+-from pycoral.pybind._pywrap_coral import InvokeWithBytes as invoke_with_bytes
+-from pycoral.pybind._pywrap_coral import InvokeWithDmaBuffer as invoke_with_dmabuffer
+-from pycoral.pybind._pywrap_coral import InvokeWithMemBuffer as invoke_with_membuffer
+-from pycoral.pybind._pywrap_coral import ListEdgeTpus as list_edge_tpus
+-from pycoral.pybind._pywrap_coral import SetVerbosity as set_verbosity
+-from pycoral.pybind._pywrap_coral import SupportsDmabuf as supports_dmabuf
+ import platform
+ import tflite_runtime.interpreter as tflite
+ 
+@@ -37,6 +29,80 @@
+   'Windows': 'edgetpu.dll'
+ }[platform.system()]
+ 
++# The pybind module pycoral.pybind._pywrap_coral is not built here. The
++# functions it provided are implemented below with the libedgetpu C API
++# (edgetpu_c.h) through ctypes, and with tflite_runtime, so pycoral runs on
++# any Python that has a tflite_runtime matching libedgetpu.
++
++
++class _EdgeTpuDevice(ctypes.Structure):
++  _fields_ = [('type', ctypes.c_int), ('path', ctypes.c_char_p)]
++
++
++_EDGETPU_DEVICE_TYPES = {0: 'pci', 1: 'usb'}  # enum edgetpu_device_type
++_libedgetpu = None
++
++
++def _edgetpu():
++  global _libedgetpu
++  if _libedgetpu is None:
++    lib = ctypes.CDLL(_EDGETPU_SHARED_LIB)
++    lib.edgetpu_list_devices.argtypes = [ctypes.POINTER(ctypes.c_size_t)]
++    lib.edgetpu_list_devices.restype = ctypes.POINTER(_EdgeTpuDevice)
++    lib.edgetpu_free_devices.argtypes = [ctypes.POINTER(_EdgeTpuDevice)]
++    lib.edgetpu_free_devices.restype = None
++    lib.edgetpu_verbosity.argtypes = [ctypes.c_int]
++    lib.edgetpu_verbosity.restype = None
++    lib.edgetpu_version.argtypes = []
++    lib.edgetpu_version.restype = ctypes.c_char_p
++    _libedgetpu = lib
++  return _libedgetpu
++
++
++def list_edge_tpus():
++  """Lists the Edge TPUs, as dicts with 'type' ('pci' or 'usb') and 'path'."""
++  lib = _edgetpu()
++  num = ctypes.c_size_t(0)
++  devices = lib.edgetpu_list_devices(ctypes.byref(num))
++  try:
++    return [{'type': _EDGETPU_DEVICE_TYPES.get(devices[i].type,
++                                               str(devices[i].type)),
++             'path': devices[i].path.decode()} for i in range(num.value)]
++  finally:
++    if devices:
++      lib.edgetpu_free_devices(devices)
++
++
++def get_runtime_version():
++  """Returns the libedgetpu version string."""
++  return _edgetpu().edgetpu_version().decode()
++
++
++def set_verbosity(verbosity):
++  """Sets the libedgetpu log verbosity (0 is the least verbose)."""
++  _edgetpu().edgetpu_verbosity(verbosity)
++  return True
++
++
++def supports_dmabuf(interpreter_handle):  # pylint:disable=unused-argument
++  """dma-buf input is not supported without _pywrap_coral."""
++  return False
++
++
++def _invoke_with_array(interpreter, data):
++  """Copies uint8 data into the first input tensor and invokes."""
++  detail = interpreter.get_input_details()[0]
++  size = int(np.prod(detail['shape']))
++  interpreter.set_tensor(
++      detail['index'],
++      np.asarray(data, dtype=np.uint8).reshape(-1)[:size].reshape(
++          detail['shape']))
++  interpreter.invoke()
++
++
++def _array_from_address(address, size):
++  return np.ctypeslib.as_array((ctypes.c_uint8 * size).from_address(address))
++
+ 
+ def load_edgetpu_delegate(options=None):
+   """Loads the Edge TPU delegate with the given options.
+@@ -173,36 +239,23 @@
+   input_shape = interpreter.get_input_details()[0]['shape']
+   expected_input_size = np.prod(input_shape)
+ 
+-  interpreter_handle = interpreter._native_handle()  # pylint:disable=protected-access
++  expected_input_size = int(expected_input_size)
+   if isinstance(input_data, bytes):
+     _check_input_size(len(input_data), expected_input_size)
+-    invoke_with_bytes(interpreter_handle, input_data)
++    _invoke_with_array(interpreter, np.frombuffer(input_data, dtype=np.uint8))
+   elif _is_valid_ctypes_input(input_data):
+     pointer, actual_size = input_data
+     _check_input_size(actual_size, expected_input_size)
+-    invoke_with_membuffer(interpreter_handle, pointer.value,
+-                          expected_input_size)
++    _invoke_with_array(
++        interpreter, _array_from_address(pointer.value, expected_input_size))
+   elif _libgst and isinstance(input_data, Gst.Buffer):
+-    memory = input_data.peek_memory(0)
+-    map_buffer = not GstAllocators.is_dmabuf_memory(
+-        memory) or not supports_dmabuf(interpreter_handle)
+-    if not map_buffer:
+-      _check_input_size(memory.size, expected_input_size)
+-      fd = GstAllocators.dmabuf_memory_get_fd(memory)
+-      try:
+-        invoke_with_dmabuffer(interpreter_handle, fd, expected_input_size)
+-      except RuntimeError:
+-        # dma-buf input didn't work, likely due to old kernel driver. This
+-        # situation can't be detected until one inference has been tried.
+-        map_buffer = True
+-    if map_buffer:
+-      with _gst_buffer_map(input_data) as (pointer, actual_size):
+-        assert actual_size >= expected_input_size
+-        invoke_with_membuffer(interpreter_handle, pointer.value,
+-                              expected_input_size)
++    # No dma-buf path: map the buffer and copy it into the input tensor.
++    with _gst_buffer_map(input_data) as (pointer, actual_size):
++      assert actual_size >= expected_input_size
++      _invoke_with_array(
++          interpreter, _array_from_address(pointer.value, expected_input_size))
+   elif isinstance(input_data, np.ndarray):
+     _check_input_size(len(input_data), expected_input_size)
+-    invoke_with_membuffer(interpreter_handle, input_data.ctypes.data,
+-                          expected_input_size)
++    _invoke_with_array(interpreter, input_data)
+   else:
+     raise TypeError('input data type is not supported.')
