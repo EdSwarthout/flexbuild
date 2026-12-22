@@ -334,17 +334,9 @@ merge_apps() {
         mount --rbind /dev  "$target_rfs/dev"
         mount --rbind /sys  "$target_rfs/sys"
 
-        if ! chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C \
-                /bin/bash -c "dpkg -i --force-overwrite /tmp/nxp_apps_deb/*.deb"; then
-            # dpkg may report unmet dependencies; try to resolve then re-run dpkg to
-            # confirm every staged package is actually configured.
-            chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C \
-                apt-get install -y --fix-broken
-            chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C \
-                /bin/bash -c "dpkg -i --force-overwrite /tmp/nxp_apps_deb/*.deb"
-        fi
-
-        # Board-only Debian packages (DEBIAN_BOARD_PACKAGES), e.g. firmware.
+        # Board-only Debian packages (DEBIAN_BOARD_PACKAGES), e.g. firmware, or
+        # Debian packages that the app .debs below depend on (python3-numpy
+        # for tflite). Installed first, so dpkg -i finds those dependencies.
         board_pkgs="$2"
         if [ -n "$board_pkgs" ]; then
             echo "Installing board packages: $board_pkgs"
@@ -355,6 +347,17 @@ merge_apps() {
             chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C apt-get clean
             chroot "$target_rfs" /bin/sh -c "rm -rf /var/lib/apt/lists/*"
         fi
+
+        if ! chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C \
+                /bin/bash -c "dpkg -i --force-overwrite /tmp/nxp_apps_deb/*.deb"; then
+            # dpkg may report unmet dependencies; try to resolve then re-run dpkg to
+            # confirm every staged package is actually configured.
+            chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C \
+                apt-get install -y --fix-broken
+            chroot "$target_rfs" /usr/bin/env LC_ALL=C LANG=C \
+                /bin/bash -c "dpkg -i --force-overwrite /tmp/nxp_apps_deb/*.deb"
+        fi
+
     ' merge_apps "$target_rfs" "${DEBIAN_BOARD_PACKAGES:-}"; then
         fbprint_e "failed to install app .deb packages into $target_rfs"
 	rm -f "$target_rfs/usr/bin/qemu-aarch64-static"
