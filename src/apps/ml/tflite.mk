@@ -31,7 +31,7 @@ tflite: flatbuffers
 		$(call dl_by_wget,model_mobv1,mobilenet.tgz)
 	 fi
 	 if ! ls mobilenet_v1* >/dev/null 2>&1; then
-		 tar xf $(FBDIR)/dl/mobilenet.tgz
+		 tar xf $(FBDIR)/dl/mobilenet.tgz --no-same-owner
 	 fi
 	 $(call fbprint_b,"tensorflow-lite")
 	 export CC="$(CROSS_COMPILE)gcc --sysroot=$(tflite_SYSROOT)"
