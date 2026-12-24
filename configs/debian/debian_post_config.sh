@@ -144,7 +144,7 @@ install_files_to_rootfs() {
     # User and group setup (needs the target context: run via chroot)
     chroot "$ROOTDIR" /usr/bin/env LC_ALL=C LANG=C /bin/bash -c '
         id -u debian &>/dev/null || useradd -m -d /home/debian -s /bin/bash debian
-        getent group wayland &>/dev/null || groupadd wayland
+        getent group wayland &>/dev/null || groupadd --system wayland
         usermod -aG sudo,input,video,wayland,render debian || true
         passwd --delete root >/dev/null || true
         passwd --delete debian >/dev/null || true
